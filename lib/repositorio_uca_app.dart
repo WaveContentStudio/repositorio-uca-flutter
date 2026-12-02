@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -842,16 +843,37 @@ class RepositorioUcaApp extends StatefulWidget {
 }
 
 class _RepositorioUcaAppState extends State<RepositorioUcaApp> {
+  // En la vista previa de FlutterFlow no hay Firebase: ahí se muestra una pantalla de muestra.
+  final bool _hayFirebase = _firebaseListo();
   late final RepoStore store = RepoStore();
+
+  static bool _firebaseListo() {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   void dispose() {
-    store.dispose();
+    if (_hayFirebase) store.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_hayFirebase) {
+      return SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: _theme(Brightness.light),
+          home: const PreviewScreen(),
+        ),
+      );
+    }
     return SizedBox(
       width: widget.width,
       height: widget.height,
@@ -1161,6 +1183,39 @@ class SplashScreen extends StatelessWidget {
               const SizedBox(height: 26),
               const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: RC.amber, strokeWidth: 2.6)),
             ]),
+          ),
+        ),
+      );
+}
+
+// Pantalla de muestra para la vista previa de FlutterFlow (no necesita Firebase).
+class PreviewScreen extends StatelessWidget {
+  const PreviewScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [RC.brand, Color(0xFF0B1020)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const LogoBox(size: 76),
+                const SizedBox(height: 18),
+                Text('Repositorio UCA', style: h(26, color: Colors.white, w: FontWeight.w700)),
+                const SizedBox(height: 6),
+                const Text('Material colaborativo entre estudiantes', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFB8C7F5))),
+                const SizedBox(height: 26),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(color: RC.amber, borderRadius: BorderRadius.circular(30)),
+                  child: const Text('Vista previa · tocá ▶ para usar la app',
+                      textAlign: TextAlign.center, style: TextStyle(color: RC.brand, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            ),
           ),
         ),
       );
